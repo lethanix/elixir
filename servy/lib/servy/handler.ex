@@ -1,9 +1,12 @@
 defmodule Servy.Handler do
+  require Logger
+
   def handle(request) do
     request
     |> parse
-    |> rewrite_compute_path
-    |> rewrite_messaging_id_path
+    |> rewrite_post_path
+    |> rewrite_post_id_path
+    |> rewrite_linux_id_path
     |> log
     |> route
     |> track
@@ -13,20 +16,26 @@ defmodule Servy.Handler do
 
   def log(conv), do: IO.inspect(conv)
 
-  def rewrite_compute_path(%{path: "/cloudcompute"} = conv) do
-    %{conv | path: "/compute"}
+  def rewrite_post_path(%{path: "/blog"} = conv) do
+    %{conv | path: "/posts"}
   end
 
-  def rewrite_compute_path(conv), do: conv
+  def rewrite_post_path(conv), do: conv
 
-  def rewrite_messaging_id_path(%{path: "/messaging?id=" <> id} = conv) do
-    %{conv | path: "/messaging/#{id}"}
+  def rewrite_linux_id_path(%{path: "/linux?id=" <> id} = conv) do
+    %{conv | path: "/linux/#{id}"}
   end
 
-  def rewrite_messaging_id_path(conv), do: conv
+  def rewrite_linux_id_path(conv), do: conv
+
+  def rewrite_post_id_path(%{path: "/posts?id=" <> id} = conv) do
+    %{conv | path: "/posts/#{id}"}
+  end
+
+  def rewrite_post_id_path(conv), do: conv
 
   def track(%{status: 404, path: path} = conv) do
-    IO.puts("WARN: #{path} is not a known service category")
+    Logger.warning("WARN: #{path} is not a known post")
     conv
   end
 
@@ -48,20 +57,54 @@ defmodule Servy.Handler do
     %{method: method, path: path, status: nil, resp_body: ""}
   end
 
-  def route(%{method: "GET", path: "/compute"} = conv) do
-    %{conv | status: 200, resp_body: "Lambda, EC2"}
+  def route(%{method: "GET", path: "/linux"} = conv) do
+    %{conv | status: 200, resp_body: "Fedora, NixOS, Gentoo"}
   end
 
-  def route(%{method: "GET", path: "/messaging"} = conv) do
-    %{conv | status: 200, resp_body: "SQS, SNS, MQ"}
+  def route(%{method: "GET", path: "/bsd"} = conv) do
+    %{conv | status: 200, resp_body: "FreeBSD, OpenBSD, NetBSD"}
   end
 
-  def route(%{method: "GET", path: "/messaging/" <> id} = conv) do
-    %{conv | status: 200, resp_body: "/messaging/#{id}"}
+  def route(%{method: "GET", path: "/linux/" <> id} = conv) do
+    %{conv | status: 200, resp_body: "/linux/#{id}"}
   end
 
-  def route(%{method: "DELETE", path: "/messaging/" <> id} = conv) do
-    %{conv | status: 403, resp_body: "Deleting a messaging service is forbidden"}
+  def route(%{method: "DELETE", path: "/linux/" <> id} = conv) do
+    %{conv | status: 403, resp_body: "Deleting a post is forbidden"}
+  end
+
+  def route(%{method: "GET", path: "/about"} = conv) do
+    Path.expand("../../pages", __DIR__)
+    |> Path.join("about.html")
+    |> File.read()
+    |> handle_file(conv)
+  end
+
+  # TODO: Change to POST
+  def route(%{method: "GET", path: "/posts/new"} = conv) do
+    Path.expand("../../pages", __DIR__)
+    |> Path.join("form.html")
+    |> File.read()
+    |> handle_file(conv)
+  end
+
+  #   def route(%{method: "GET", path: "/pages/" <> html_file} = conv) do
+  #     Path.expand("../../pages", __DIR__)
+  #     |> Path.join(html_file <> ".html")
+  #     |> File.read()
+  #     |> handle_file(conv)
+  #   end
+
+  def handle_file({:ok, content}, conv) do
+    %{conv | status: 200, resp_body: content}
+  end
+
+  def handle_file({:error, :enoent}, conv) do
+    %{conv | status: 404, resp_body: "File not found!"}
+  end
+
+  def handle_file({:error, reason}, conv) do
+    %{conv | status: 500, resp_body: "File error: #{reason}"}
   end
 
   def route(%{path: path} = conv) do
@@ -91,7 +134,7 @@ defmodule Servy.Handler do
 end
 
 request = """
-GET /messaging HTTP/1.1
+GET /linux HTTP/1.1
 Host: example.com
 User-Agent: ExampleBrowser/1.0
 Accept: */*
@@ -103,7 +146,7 @@ response = Servy.Handler.handle(request)
 IO.puts(response)
 
 request = """
-GET /compute HTTP/1.1
+GET /bsd HTTP/1.1
 Host: example.com
 User-Agent: ExampleBrowser/1.0
 Accept: */*
@@ -127,7 +170,7 @@ response = Servy.Handler.handle(request)
 IO.puts(response)
 
 request = """
-DELETE /messaging/3 HTTP/1.1
+DELETE /linux/3 HTTP/1.1
 Host: example.com
 User-Agent: ExampleBrowser/1.0
 Accept: */*
@@ -139,7 +182,33 @@ response = Servy.Handler.handle(request)
 IO.puts(response)
 
 request = """
-GET /messaging?id=1 HTTP/1.1
+GET /linux?id=1 HTTP/1.1
+Host: example.com
+User-Agent: ExampleBrowser/1.0
+Accept: */*
+
+"""
+
+response = Servy.Handler.handle(request)
+
+IO.puts(response)
+
+# Serve about page
+request = """
+GET /about HTTP/1.1
+Host: example.com
+User-Agent: ExampleBrowser/1.0
+Accept: */*
+
+"""
+
+response = Servy.Handler.handle(request)
+
+IO.puts(response)
+
+# Serve form page
+request = """
+GET /posts/new HTTP/1.1
 Host: example.com
 User-Agent: ExampleBrowser/1.0
 Accept: */*
