@@ -1,4 +1,8 @@
 defmodule Servy.Handler do
+  @moduledoc "Handles HTTP request for a blog site"
+
+  @pages_path Path.expand("../../pages", __DIR__)
+
   require Logger
 
   def handle(request) do
@@ -74,7 +78,7 @@ defmodule Servy.Handler do
   end
 
   def route(%{method: "GET", path: "/about"} = conv) do
-    Path.expand("../../pages", __DIR__)
+    @pages_path
     |> Path.join("about.html")
     |> File.read()
     |> handle_file(conv)
@@ -82,14 +86,14 @@ defmodule Servy.Handler do
 
   # TODO: Change to POST
   def route(%{method: "GET", path: "/posts/new"} = conv) do
-    Path.expand("../../pages", __DIR__)
+    @pages_path
     |> Path.join("form.html")
     |> File.read()
     |> handle_file(conv)
   end
 
   #   def route(%{method: "GET", path: "/pages/" <> html_file} = conv) do
-  #     Path.expand("../../pages", __DIR__)
+  #     @pages_path
   #     |> Path.join(html_file <> ".html")
   #     |> File.read()
   #     |> handle_file(conv)
