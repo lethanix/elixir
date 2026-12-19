@@ -3,7 +3,14 @@ defmodule Servy.Handler do
 
   @pages_path Path.expand("../../pages", __DIR__)
 
-  require Logger
+  import Servy.Plugins,
+    only: [
+      rewrite_post_path: 1,
+      rewrite_post_id_path: 1,
+      rewrite_linux_id_path: 1,
+      log: 1,
+      track: 1
+    ]
 
   def handle(request) do
     request
@@ -17,33 +24,6 @@ defmodule Servy.Handler do
     |> emojify
     |> format_response
   end
-
-  def log(conv), do: IO.inspect(conv)
-
-  def rewrite_post_path(%{path: "/blog"} = conv) do
-    %{conv | path: "/posts"}
-  end
-
-  def rewrite_post_path(conv), do: conv
-
-  def rewrite_linux_id_path(%{path: "/linux?id=" <> id} = conv) do
-    %{conv | path: "/linux/#{id}"}
-  end
-
-  def rewrite_linux_id_path(conv), do: conv
-
-  def rewrite_post_id_path(%{path: "/posts?id=" <> id} = conv) do
-    %{conv | path: "/posts/#{id}"}
-  end
-
-  def rewrite_post_id_path(conv), do: conv
-
-  def track(%{status: 404, path: path} = conv) do
-    Logger.warning("WARN: #{path} is not a known post")
-    conv
-  end
-
-  def track(conv), do: conv
 
   def emojify(%{status: 200, resp_body: resp_body} = conv) do
     %{conv | resp_body: "🎉 " <> resp_body}
