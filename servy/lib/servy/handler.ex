@@ -12,6 +12,8 @@ defmodule Servy.Handler do
       track: 1
     ]
 
+  import Servy.Parser, only: [parse: 1]
+
   def handle(request) do
     request
     |> parse
@@ -30,16 +32,6 @@ defmodule Servy.Handler do
   end
 
   def emojify(conv), do: conv
-
-  def parse(request) do
-    [method, path, _] =
-      request
-      |> String.split("\n")
-      |> List.first()
-      |> String.split(" ")
-
-    %{method: method, path: path, status: nil, resp_body: ""}
-  end
 
   def route(%{method: "GET", path: "/linux"} = conv) do
     %{conv | status: 200, resp_body: "Fedora, NixOS, Gentoo"}
