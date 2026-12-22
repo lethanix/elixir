@@ -1,7 +1,10 @@
 defmodule Servy.Handler do
   @moduledoc "Handles HTTP request for a blog site"
 
-  @pages_path Path.expand("../../pages", __DIR__)
+  # @pages_path Path.expand("../../pages", __DIR__)
+  @pages_path Path.expand("pages", File.cwd!)
+
+  alias Servy.Conv
 
   import Servy.Plugins,
     only: [
@@ -29,29 +32,29 @@ defmodule Servy.Handler do
     |> format_response
   end
 
-  def emojify(%{status: 200, resp_body: resp_body} = conv) do
-    %{conv | resp_body: "🎉 " <> resp_body}
+  def emojify(%Conv{status: 200, resp_body: resp_body} = conv) do
+    %Conv{conv | resp_body: "🎉 " <> resp_body}
   end
 
-  def emojify(conv), do: conv
+  def emojify(%Conv{} = conv), do: conv
 
-  def route(%{method: "GET", path: "/linux"} = conv) do
-    %{conv | status: 200, resp_body: "Fedora, NixOS, Gentoo"}
+  def route(%Conv{method: "GET", path: "/linux"} = conv) do
+    %Conv{conv | status: 200, resp_body: "Fedora, NixOS, Gentoo"}
   end
 
-  def route(%{method: "GET", path: "/bsd"} = conv) do
-    %{conv | status: 200, resp_body: "FreeBSD, OpenBSD, NetBSD"}
+  def route(%Conv{method: "GET", path: "/bsd"} = conv) do
+    %Conv{conv | status: 200, resp_body: "FreeBSD, OpenBSD, NetBSD"}
   end
 
-  def route(%{method: "GET", path: "/linux/" <> id} = conv) do
-    %{conv | status: 200, resp_body: "/linux/#{id}"}
+  def route(%Conv{method: "GET", path: "/linux/" <> id} = conv) do
+    %Conv{conv | status: 200, resp_body: "/linux/#{id}"}
   end
 
-  def route(%{method: "DELETE", path: "/linux/" <> id} = conv) do
-    %{conv | status: 403, resp_body: "Deleting a post is forbidden"}
+  def route(%Conv{method: "DELETE", path: "/linux/" <> id} = conv) do
+    %Conv{conv | status: 403, resp_body: "Deleting post #{id} is forbidden"}
   end
 
-  def route(%{method: "GET", path: "/about"} = conv) do
+  def route(%Conv{method: "GET", path: "/about"} = conv) do
     @pages_path
     |> Path.join("about.html")
     |> File.read()
@@ -59,7 +62,7 @@ defmodule Servy.Handler do
   end
 
   # TODO: Change to POST
-  def route(%{method: "GET", path: "/posts/new"} = conv) do
+  def route(%Conv{method: "GET", path: "/posts/new"} = conv) do
     @pages_path
     |> Path.join("form.html")
     |> File.read()
@@ -73,13 +76,13 @@ defmodule Servy.Handler do
   #     |> handle_file(conv)
   #   end
 
-  def route(%{path: path} = conv) do
-    %{conv | status: 404, resp_body: "Nothing in there"}
+  def route(%Conv{path: path} = conv) do
+    %Conv{conv | status: 404, resp_body: "Nothing in there" <> path}
   end
 
-  def format_response(conv) do
+  def format_response(%Conv{} = conv) do
     """
-    HTTP/1.1 #{conv.status} #{status_code(conv.status)}
+    HTTP/1.1 #{Conv.full_status(conv)}
     Content-Type: text/html
     Content-Length: #{byte_size(conv.resp_body)}
 
@@ -87,16 +90,6 @@ defmodule Servy.Handler do
     """
   end
 
-  defp status_code(code) do
-    %{
-      200 => "OK",
-      201 => "Created",
-      401 => "Unauthorized",
-      403 => "Forbidden",
-      404 => "Not Found",
-      500 => "Internal Server Error"
-    }[code]
-  end
 end
 
 request = """
