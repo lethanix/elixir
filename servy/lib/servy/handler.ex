@@ -2,7 +2,7 @@ defmodule Servy.Handler do
   @moduledoc "Handles HTTP request for a blog site"
 
   # @pages_path Path.expand("../../pages", __DIR__)
-  @pages_path Path.expand("pages", File.cwd!)
+  @pages_path Path.expand("pages", File.cwd!())
 
   alias Servy.Conv
 
@@ -61,7 +61,11 @@ defmodule Servy.Handler do
     |> handle_file(conv)
   end
 
-  # TODO: Change to POST
+  # Converstation inputs -> name=Gatus&tag=monitoring
+  def route(%Conv{method: "POST", path: "/posts/new"} = conv) do
+    %{conv | status: 201, resp_body: "Created a new #{conv.params["tag"]} post called #{conv.params["name"]}!"}
+  end
+
   def route(%Conv{method: "GET", path: "/posts/new"} = conv) do
     @pages_path
     |> Path.join("form.html")
@@ -89,7 +93,6 @@ defmodule Servy.Handler do
     #{conv.resp_body}
     """
   end
-
 end
 
 request = """
@@ -172,6 +175,21 @@ Host: example.com
 User-Agent: ExampleBrowser/1.0
 Accept: */*
 
+"""
+
+response = Servy.Handler.handle(request)
+
+IO.puts(response)
+
+# Post the form
+request = """
+POST /posts/new HTTP/1.1
+Host: example.com
+User-Agent: ExampleBrowser/1.0
+Accept: */*
+Content-Type: application/x-www-form-urlencoded
+
+name=Gatus&tag=monitoring
 """
 
 response = Servy.Handler.handle(request)
