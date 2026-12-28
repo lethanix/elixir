@@ -182,6 +182,7 @@ response = Servy.Handler.handle(request)
 IO.puts(response)
 
 # Post the form
+# Content-Type: multipart/form-data => empty param map
 request = """
 POST /posts/new HTTP/1.1
 Host: example.com
